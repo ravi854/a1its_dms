@@ -1,0 +1,52 @@
+{
+ "add_total_row": 1,
+ "add_translate_data": 0,
+ "columns": [],
+ "creation": "2026-12-29 12:56:53.322185",
+ "disable_prepared_report_automation": 0,
+ "disabled": 0,
+ "docstatus": 0,
+ "doctype": "Report",
+ "doctype_to_sync": [],
+ "filters": [],
+ "idx": 0,
+ "is_standard": "Yes",
+ "letter_head": null,
+ "modified": "2026-12-29 12:56:53.322185",
+ "modified_by": "Administrator",
+ "module": "A1Its Dms",
+ "name": "DMS Channel Performance & Beat Execution",
+ "owner": "Administrator",
+ "prepared_report": 0,
+ "ref_doctype": "Secondary Sales Order",
+ "report_name": "DMS Channel Performance & Beat Execution",
+ "report_type": "Script Report",
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "National Sales Manager (NSM)"
+  },
+  {
+   "role": "Zonal Sales Manager (ZSM)"
+  },
+  {
+   "role": "Regional Sales Manager (RSM)"
+  },
+  {
+   "role": "Area Sales Manager (ASM)"
+  },
+  {
+   "role": "Sales Officer (SO)"
+  },
+  {
+   "role": "Sales Representative (SR)"
+  },
+  {
+   "role": "All"
+  }
+ ],
+ "snapshot_report": 0,
+ "timeout": 0
+}

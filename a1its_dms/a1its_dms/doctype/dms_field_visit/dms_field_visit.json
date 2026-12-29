@@ -1,0 +1,225 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "autoname": "format:VIS-{YY}-{#####}",
+ "creation": "2026-12-29 12:26:15.919855",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "outlet",
+  "distributor_company",
+  "sales_rep",
+  "visit_date",
+  "visit_purpose",
+  "status",
+  "col1",
+  "checkin_time",
+  "checkout_time",
+  "duration_minutes",
+  "checkin_lat",
+  "checkin_lng",
+  "distance_meters",
+  "visit_photo",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "outlet",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Retail Outlet",
+   "options": "Retail Outlet",
+   "reqd": 1
+  },
+  {
+   "fieldname": "distributor_company",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Distributor (Company)",
+   "options": "Company"
+  },
+  {
+   "fieldname": "sales_rep",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Sales Representative",
+   "options": "User",
+   "reqd": 1
+  },
+  {
+   "fieldname": "visit_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Visit Date",
+   "reqd": 1
+  },
+  {
+   "default": "Routine Beat Call",
+   "fieldname": "visit_purpose",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Visit Purpose",
+   "options": "Routine Beat Call\nOrder Booking\nStock & Expiry Audit\nScheme Pitch\nPayment Collection\nNew Outlet Onboarding"
+  },
+  {
+   "default": "Checked In",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Visit Status",
+   "options": "Checked In\nCompleted\nMissed / Closed"
+  },
+  {
+   "fieldname": "col1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "checkin_time",
+   "fieldtype": "Datetime",
+   "label": "Check-In Time"
+  },
+  {
+   "fieldname": "checkout_time",
+   "fieldtype": "Datetime",
+   "label": "Check-Out Time"
+  },
+  {
+   "fieldname": "duration_minutes",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Duration (Mins)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "checkin_lat",
+   "fieldtype": "Float",
+   "label": "Check-In Latitude",
+   "precision": "6"
+  },
+  {
+   "fieldname": "checkin_lng",
+   "fieldtype": "Float",
+   "label": "Check-In Longitude",
+   "precision": "6"
+  },
+  {
+   "fieldname": "distance_meters",
+   "fieldtype": "Int",
+   "label": "Distance from Pin (m)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "visit_photo",
+   "fieldtype": "Attach Image",
+   "label": "Visit Proof Photo"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Visit Summary / Notes"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-29 12:26:15.919855",
+ "modified_by": "Administrator",
+ "module": "A1Its Dms",
+ "name": "DMS Field Visit",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "National Sales Manager (NSM)",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Zonal Sales Manager (ZSM)",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Regional Sales Manager (RSM)",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Area Sales Manager (ASM)",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Officer (SO)",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Representative (SR)",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

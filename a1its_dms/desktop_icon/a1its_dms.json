@@ -1,0 +1,21 @@
+{
+ "app": "a1its_dms",
+ "bg_color": "gray",
+ "creation": "2026-12-29 12:45:14.269312",
+ "docstatus": 0,
+ "doctype": "Desktop Icon",
+ "hidden": 0,
+ "icon_type": "Link",
+ "idx": 0,
+ "label": "A1ITS DMS",
+ "link": "/desk/a1its-dms",
+ "link_type": "External",
+ "logo_url": "/assets/a1its_dms/images/a1its_dms_logo.svg",
+ "modified": "2026-12-29 12:45:14.269312",
+ "modified_by": "Administrator",
+ "name": "A1ITS DMS",
+ "owner": "Administrator",
+ "restrict_removal": 0,
+ "roles": [],
+ "standard": 1
+}

@@ -279,3 +279,21 @@ app_license = "mit"
 # List of apps whose translatable strings should be excluded from this app's translations.
 # ignore_translatable_strings_from = []
 
+
+doc_events = {
+    "DMS Field Visit": {
+        "validate": "a1its_dms.dms_engine.validate_visit",
+    },
+    "Secondary Sales Order": {
+        "validate": "a1its_dms.dms_engine.validate_order",
+        "on_submit": "a1its_dms.dms_engine.submit_order",
+    },
+    "Retail Stock Audit": {
+        "validate": "a1its_dms.dms_engine.validate_stock_audit",
+    },
+}
+
+website_route_rules = [
+    {"from_route": "/dms-mobile", "to_route": "dms_mobile"},
+    {"from_route": "/retailer-order", "to_route": "retailer_order"},
+]

@@ -1,0 +1,19 @@
+{
+  "name": "A1ITS Field Sales DMS",
+  "short_name": "A1ITS DMS",
+  "description": "Offline-First Field Sales, GPS Beat Tracking, Secondary Orders & Retail Stock Audits",
+  "start_url": "/dms-mobile",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "/assets/a1its_dms/images/a1its_dms_logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

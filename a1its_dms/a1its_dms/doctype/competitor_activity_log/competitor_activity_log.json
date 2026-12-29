@@ -1,0 +1,194 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "autoname": "format:CMP-{YY}-{#####}",
+ "creation": "2026-12-29 12:26:17.825885",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "outlet",
+  "distributor_company",
+  "visit",
+  "log_date",
+  "competitor_brand",
+  "competitor_sku",
+  "col1",
+  "competitor_price",
+  "promo_type",
+  "evidence_photo",
+  "remarks"
+ ],
+ "fields": [
+  {
+   "fieldname": "outlet",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Retail Outlet",
+   "options": "Retail Outlet",
+   "reqd": 1
+  },
+  {
+   "fieldname": "distributor_company",
+   "fieldtype": "Link",
+   "label": "Distributor (Company)",
+   "options": "Company"
+  },
+  {
+   "fieldname": "visit",
+   "fieldtype": "Link",
+   "label": "Linked Field Visit",
+   "options": "DMS Field Visit"
+  },
+  {
+   "fieldname": "log_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "competitor_brand",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Competitor Brand",
+   "reqd": 1
+  },
+  {
+   "fieldname": "competitor_sku",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Competitor Product / Pack Size",
+   "reqd": 1
+  },
+  {
+   "fieldname": "col1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "competitor_price",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Observed Shelf Price"
+  },
+  {
+   "fieldname": "promo_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Promotional Activity",
+   "options": "Price Cut / Discount\nFree Display Stand / POSM\nBundle / Freebie\nNew Product Launch\nIn-Store Sampling\nOther"
+  },
+  {
+   "fieldname": "evidence_photo",
+   "fieldtype": "Attach Image",
+   "label": "Visual Evidence Photo"
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Field Remarks"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-29 12:26:17.825885",
+ "modified_by": "Administrator",
+ "module": "A1Its Dms",
+ "name": "Competitor Activity Log",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "National Sales Manager (NSM)",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Zonal Sales Manager (ZSM)",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Regional Sales Manager (RSM)",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Area Sales Manager (ASM)",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Officer (SO)",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Representative (SR)",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

@@ -1,0 +1,184 @@
+{% extends "templates/web.html" %}
+{% block title %}{{ company_name }} — Direct Retailer Restock Portal{% endblock %}
+
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block head_include %}
+<link rel="manifest" href="/retailer-manifest.json">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Restock App">
+<link rel="apple-touch-icon" href="/assets/a1its_dms/images/a1its_dms_logo.svg">
+{% endblock %}
+{% block page_content %}
+<style>
+  body { background: #f1f5f9 !important; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 0; }
+  .ro-wrap { max-width: 580px; margin: 0 auto; padding: 14px 14px 48px 14px; }
+  .ro-hdr { background: linear-gradient(135deg, #064e3b 0%, #0f766e 100%); color: #fff; border-radius: 16px; padding: 18px; margin-bottom: 14px; }
+  .ro-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 15px; margin-bottom: 12px; box-shadow: 0 2px 6px rgba(15,23,42,0.04); }
+  .ro-in { width: 100%; height: 42px; border: 1px solid #cbd5e1; border-radius: 10px; padding: 0 11px; font-size: 14px; margin-bottom: 9px; box-sizing: border-box; }
+  .ro-btn { width: 100%; height: 46px; border: none; border-radius: 11px; font-weight: 800; font-size: 15px; cursor: pointer; color: #fff; background: #0f766e; }
+</style>
+
+<div class="ro-wrap">
+  <div class="ro-hdr">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+      <div style="font-size:11px;font-weight:800;color:#a7f3d0;text-transform:uppercase;">{{ company_name }} &bull; Zero-Login B2B Reorder</div>
+      <button type="button" id="ro-install-btn" style="display:none;background:#38bdf8;color:#0f172a;border:none;border-radius:14px;padding:4px 10px;font-size:11.5px;font-weight:800;cursor:pointer;">&#128242; Install App</button>
+    </div>
+    <h3 style="margin:4px 0 6px 0;font-weight:900;">Direct Retailer Restock Portal</h3>
+    <div style="font-size:13px;color:#ecfdf5;">Verify your registered store phone number, pick active trade schemes, and send your order straight to your distributor.</div>
+  </div>
+
+  <div class="ro-card" id="ro-schemes-card" style="display:none;">
+    <h4 style="margin-top:0;color:#0f766e;">&#127919; Active Trade Promotions</h4>
+    <div id="ro-schemes-list" style="font-size:13px;"></div>
+  </div>
+
+  <div class="ro-card">
+    <h4 style="margin-top:0;">1. Store Verification</h4>
+    <select id="ro-outlet" class="ro-in"></select>
+    <input type="tel" id="ro-phone" class="ro-in" placeholder="Registered Store Phone Number * (e.g. 082 411 2201)">
+
+    <h4>2. Select Products &amp; Scheme</h4>
+    <select id="ro-scheme" class="ro-in"><option value="">No Trade Scheme Selected</option></select>
+    <select id="ro-terms" class="ro-in">
+      <option>Cash on Delivery (COD)</option>
+      <option>Instant EFT</option>
+      <option>7 Days Credit</option>
+      <option>14 Days Credit</option>
+    </select>
+
+    <div style="display:grid;grid-template-columns:1.6fr 0.7fr 0.8fr;gap:6px;">
+      <select id="ro-item" class="ro-in"></select>
+      <input type="number" id="ro-qty" class="ro-in" value="1" min="1">
+      <button type="button" id="ro-add" class="ro-btn" style="height:42px;background:#2563eb;font-size:13.5px;">+ Add</button>
+    </div>
+
+    <div id="ro-cart" style="margin:8px 0 12px 0;font-size:13.5px;"></div>
+    <input type="text" id="ro-hp" autocomplete="off" tabindex="-1" style="position:absolute;left:-9999px;opacity:0;" aria-hidden="true">
+    <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px;margin-bottom:10px;">
+      <label style="display:block;font-size:12px;font-weight:800;color:#334155;margin-bottom:4px;">&#128737; Anti-Spam Check: What is {{ captcha_q }} ?</label>
+      <input type="number" id="ro-ans" class="ro-in" style="margin:0;height:38px;" placeholder="Enter answer *">
+    </div>
+    <button type="button" id="ro-submit" class="ro-btn">&#128722; Place Restock Order Now</button>
+  </div>
+
+  <div class="ro-card" id="ro-success" style="display:none;background:#ecfdf5;border-color:#6ee7b7;text-align:center;"></div>
+</div>
+
+<script>
+(function () {
+    if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("/retailer-sw.js").catch(() => {});
+    }
+    let deferredRoPrompt = null;
+    window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredRoPrompt = e;
+        const ib = document.getElementById("ro-install-btn");
+        if (ib) {
+            ib.style.display = "inline-block";
+            ib.onclick = async () => {
+                if (!deferredRoPrompt) return;
+                deferredRoPrompt.prompt();
+                await deferredRoPrompt.userChoice;
+                deferredRoPrompt = null;
+                ib.style.display = "none";
+            };
+        }
+    });
+
+    const PRESELECT = "{{ preselect_outlet }}";
+    const Q_TS = "{{ captcha_ts }}";
+    const Q_SIG = "{{ captcha_sig }}";
+    let CART = [];
+    const esc = (v) => String(v || "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+    const renderCart = () => {
+        const el = document.getElementById("ro-cart");
+        let sum = 0;
+        CART.forEach((r) => { sum += r.qty * r.rate; });
+        el.innerHTML = CART.length
+            ? CART.map((r, i) => `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f1f5f9;"><span>${esc(r.item_name)} x <b>${r.qty}</b></span><span>R ${(r.qty * r.rate).toFixed(2)} <a href="#" data-i="${i}" class="ro-rm" style="color:#dc2626;margin-left:6px;">&times;</a></span></div>`).join("") +
+              `<div style="text-align:right;font-weight:900;margin-top:6px;color:#0f766e;">Est. Subtotal: R ${sum.toFixed(2)}</div>`
+            : `<span style="color:#94a3b8;">Your basket is empty. Add products above.</span>`;
+        el.querySelectorAll(".ro-rm").forEach((a) => {
+            a.onclick = (e) => { e.preventDefault(); CART.splice(parseInt(a.dataset.i, 10), 1); renderCart(); };
+        });
+    };
+    renderCart();
+
+    fetch("/api/method/a1its_dms.www.retailer_order.get_retailer_catalog?outlet=" + encodeURIComponent(PRESELECT))
+        .then((r) => r.json())
+        .then((d) => {
+            const m = d.message || {};
+            const outSel = document.getElementById("ro-outlet");
+            outSel.innerHTML = (m.outlets || []).map((o) => `<option value="${esc(o.name)}">${esc(o.outlet_name)} (${esc(o.territory || "")})</option>`).join("");
+            if (PRESELECT) outSel.value = PRESELECT;
+
+            const itSel = document.getElementById("ro-item");
+            itSel.innerHTML = (m.items || []).map((it) => `<option value="${esc(it.name)}" data-rate="${it.standard_rate || 0}" data-name="${esc(it.item_name)}">${esc(it.item_name)} — R ${Number(it.standard_rate || 0).toFixed(2)}</option>`).join("");
+
+            const schs = m.schemes || [];
+            if (schs.length) {
+                document.getElementById("ro-schemes-card").style.display = "block";
+                document.getElementById("ro-schemes-list").innerHTML = schs.map((s) => `<div style="padding:4px 0;"><b>${esc(s.scheme_title)}</b> — ${s.discount_percent || 0}% off ${s.free_qty_rule ? `(${esc(s.free_qty_rule)})` : ""}</div>`).join("");
+                document.getElementById("ro-scheme").innerHTML = `<option value="">No Trade Scheme Selected</option>` + schs.map((s) => `<option value="${esc(s.name)}">${esc(s.scheme_title)} (${s.discount_percent || 0}% off)</option>`).join("");
+            }
+        });
+
+    document.getElementById("ro-add").onclick = () => {
+        const sel = document.getElementById("ro-item");
+        const opt = sel.options[sel.selectedIndex];
+        if (!opt || !opt.value) return;
+        const qty = parseFloat(document.getElementById("ro-qty").value || "1") || 1;
+        const rate = parseFloat(opt.getAttribute("data-rate") || "0") || 0;
+        CART.push({ item_code: opt.value, item_name: opt.getAttribute("data-name") || opt.value, qty, rate });
+        renderCart();
+    };
+
+    document.getElementById("ro-submit").onclick = () => {
+        const outlet = document.getElementById("ro-outlet").value;
+        const phone = document.getElementById("ro-phone").value.trim();
+        if (!outlet || !phone) return alert("Select your store and enter your registered store phone number.");
+        if (!CART.length) return alert("Add at least one product to your order.");
+        if (!(document.getElementById("ro-ans").value || "").trim()) return alert("Please answer the Anti-Spam Security Check.");
+
+        fetch("/api/method/a1its_dms.www.retailer_order.submit_retailer_order", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": (window.frappe && frappe.csrf_token) || "" },
+            body: JSON.stringify({
+                outlet,
+                phone_verify: phone,
+                items_json: JSON.stringify(CART),
+                applied_scheme: document.getElementById("ro-scheme").value,
+                payment_terms: document.getElementById("ro-terms").value,
+                hp: document.getElementById("ro-hp").value || "",
+                ans: (document.getElementById("ro-ans").value || "").trim(),
+                ts: Q_TS,
+                sig: Q_SIG,
+            }),
+        })
+            .then((r) => r.json())
+            .then((d) => {
+                if (d.exc || !d.message || !d.message.ok) {
+                    let msg = "Could not verify store phone or submit order.";
+                    try {
+                        const arr = JSON.parse(d._server_messages || "[]");
+                        if (arr.length) msg = JSON.parse(arr[0]).message || msg;
+                    } catch (e) {}
+                    return alert(msg);
+                }
+                CART = [];
+                renderCart();
+                const box = document.getElementById("ro-success");
+                box.style.display = "block";
+                box.innerHTML = `<h4 style="color:#065f46;margin-top:0;">&#10004; Restock Order Confirmed!</h4><p style="margin-bottom:0;">Order Reference: <b>${esc(d.message.order_name)}</b> &bull; Total: <b>R ${Number(d.message.grand_total || 0).toFixed(2)}</b></p>`;
+            });
+    };
+})();
+</script>
+{% endblock %}

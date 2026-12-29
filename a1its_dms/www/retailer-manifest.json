@@ -1,0 +1,19 @@
+{
+  "name": "A1ITS Direct Retailer Restock",
+  "short_name": "Restock App",
+  "description": "Zero-Login Direct B2B Retailer Restock & Trade Scheme Ordering",
+  "start_url": "/retailer-order",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#064e3b",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "/assets/a1its_dms/images/a1its_dms_logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

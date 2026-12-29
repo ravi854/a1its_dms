@@ -1,0 +1,745 @@
+{% extends "templates/web.html" %}
+{% block title %}{{ company_name }} — Field Sales DMS App{% endblock %}
+
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block head_include %}
+<link rel="manifest" href="/dms-manifest.json">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="A1ITS DMS">
+<link rel="apple-touch-icon" href="/assets/a1its_dms/images/a1its_dms_logo.svg">
+{% endblock %}
+{% block page_content %}
+<style>
+  body { background: #f1f5f9 !important; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 0; }
+  .dms-app { max-width: 680px; margin: 0 auto; padding: 12px 14px 48px 14px; }
+  .dms-hdr { background: linear-gradient(135deg, #0f172a 0%, #0f766e 100%); color: #fff; border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+  .dms-badge { display: inline-block; padding: 4px 10px; border-radius: 14px; font-size: 11.5px; font-weight: 800; }
+  .dms-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 12px; }
+  .dms-tab { border: 1px solid #cbd5e1; background: #fff; color: #334155; border-radius: 10px; padding: 8px 4px; font-size: 11.5px; font-weight: 800; text-align: center; cursor: pointer; }
+  .dms-tab.active { background: #0f766e; color: #fff; border-color: #0f766e; }
+  .dms-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 6px rgba(15,23,42,0.04); }
+  .dms-in { width: 100%; height: 42px; border: 1px solid #cbd5e1; border-radius: 10px; padding: 0 11px; font-size: 14px; margin-bottom: 9px; box-sizing: border-box; }
+  .dms-btn { width: 100%; height: 44px; border: none; border-radius: 11px; font-weight: 800; font-size: 14px; cursor: pointer; color: #fff; background: #0f766e; }
+  .dms-btn-amber { background: #d97706; }
+  .dms-btn-blue { background: #2563eb; }
+  .dms-panel { display: none; }
+  .dms-panel.active { display: block; }
+  .dms-outlet-row { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+</style>
+
+<div class="dms-app">
+  <div class="dms-hdr">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+      <div>
+        <div style="font-size:11px;font-weight:800;color:#99f6e4;text-transform:uppercase;">{{ company_name }} &bull; Field Sales DMS</div>
+        <div style="font-size:18px;font-weight:900;">Indirect Distribution &amp; Beat App</div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <span id="dms-net-status" class="dms-badge" style="background:#16a34a;color:#fff;">ONLINE</span>
+        <button type="button" id="dms-sync-btn" class="dms-badge" style="background:#f59e0b;color:#111827;border:none;cursor:pointer;display:none;">Sync Queue (0)</button>
+        <button type="button" id="dms-install-btn" class="dms-badge" style="background:#38bdf8;color:#0f172a;border:none;cursor:pointer;display:none;">&#128242; Install App</button>
+        <a href="/desk/a1its-dms" style="color:#fff;font-size:12px;font-weight:700;text-decoration:underline;">Desk</a>
+      </div>
+    </div>
+    <div id="dms-active-visit-banner" style="margin-top:10px;background:rgba(255,255,255,0.12);border-radius:10px;padding:8px 12px;font-size:12.5px;display:none;"></div>
+  </div>
+
+  {% if current_user == "Guest" %}
+  <div class="dms-card" style="text-align:center;">
+    <h4>Field Representative Login Required</h4>
+    <p style="color:#64748b;font-size:13.5px;">Sign in with your Distributor / Field Rep account to sync beat visits, orders, and stock audits.</p>
+    <a href="/login?redirect-to=/dms-mobile" class="dms-btn" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;">Sign In to Field App &rarr;</a>
+  </div>
+  {% else %}
+
+  <div class="dms-tabs" id="dms-tabs">
+    <div class="dms-tab active" data-tab="visit">&#128205; Visit</div>
+    <div class="dms-tab" data-tab="order">&#128722; Order</div>
+    <div class="dms-tab" data-tab="stock">&#128230; Stock</div>
+    <div class="dms-tab" data-tab="comp">&#128373; Rival</div>
+    <div class="dms-tab" data-tab="scheme">&#127919; Scheme</div>
+  </div>
+
+  <!-- 1. GPS VISIT CHECK-IN / CHECK-OUT -->
+  <div class="dms-panel active" id="tab-visit">
+    <div class="dms-card">
+      <h4 style="margin-top:0;">GPS Field Visit Check-In / Out</h4>
+      <select id="v-outlet" class="dms-in"></select>
+      <select id="v-purpose" class="dms-in">
+        <option>Routine Beat Call</option>
+        <option>Order Booking</option>
+        <option>Stock &amp; Expiry Audit</option>
+        <option>Scheme Pitch</option>
+        <option>Payment Collection</option>
+        <option>New Outlet Onboarding</option>
+      </select>
+      <input id="v-notes" class="dms-in" placeholder="Visit notes / store feedback">
+      <div style="margin-bottom:9px;">
+        <label style="display:block;font-size:12px;font-weight:700;color:#475569;margin-bottom:4px;">&#128247; Storefront / Visit Proof Photo (Optional)</label>
+        <input type="file" id="v-photo" accept="image/*" capture="environment" class="dms-in" style="padding-top:8px;height:auto;">
+        <img id="v-photo-prev" style="display:none;max-height:110px;border-radius:8px;margin-top:4px;border:1px solid #cbd5e1;">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button type="button" id="btn-checkin" class="dms-btn">&#128205; GPS Check-In</button>
+        <button type="button" id="btn-checkout" class="dms-btn dms-btn-amber">&#10003; Check-Out</button>
+      </div>
+    </div>
+    <div class="dms-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+        <h4 style="margin:0;">Assigned Beat Outlets &amp; Route Map</h4>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" id="btn-toggle-new-outlet" class="dms-badge" style="background:#2563eb;color:#fff;border:none;cursor:pointer;">+ New Outlet</button>
+          <button type="button" id="btn-full-route" class="dms-badge" style="background:#0f766e;color:#fff;border:none;cursor:pointer;">&#128506; Optimize &amp; Open Route</button>
+        </div>
+      </div>
+      <div id="new-outlet-box" style="display:none;background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:12px;margin-bottom:10px;">
+        <div style="font-weight:800;font-size:13px;color:#0f172a;margin-bottom:8px;">Onboard New Retail Outlet (Auto-Captures GPS)</div>
+        <input id="no-name" class="dms-in" placeholder="Store / Outlet Name *">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <select id="no-cat" class="dms-in">
+            <option>General Trade / Spaza</option>
+            <option>Supermarket / Modern Trade</option>
+            <option>Forecourt / Convenience</option>
+            <option>Pharmacy / Chemist</option>
+            <option>Hardware / Auto Spares</option>
+            <option>Wholesale</option>
+          </select>
+          <select id="no-terr" class="dms-in"><option value="">Territory / Beat</option></select>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <input id="no-owner" class="dms-in" placeholder="Owner / Manager Name">
+          <input id="no-phone" class="dms-in" placeholder="Phone / WhatsApp">
+        </div>
+        <input id="no-addr" class="dms-in" placeholder="Street Address / Suburb">
+        <div style="margin-bottom:8px;">
+          <label style="display:block;font-size:11.5px;font-weight:700;color:#475569;margin-bottom:3px;">&#128247; Storefront Photo (Optional)</label>
+          <input type="file" id="no-photo" accept="image/*" capture="environment" class="dms-in" style="padding-top:7px;height:auto;">
+        </div>
+        <button type="button" id="btn-save-new-outlet" class="dms-btn dms-btn-blue" style="height:40px;font-size:13.5px;">&#128205; Save Outlet with GPS Pin</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;">
+        <select id="route-return-mode" class="dms-in" style="margin:0;height:36px;font-size:12.5px;">
+          <option value="oneway">End at Last Stop</option>
+          <option value="origin" selected>Return to Start (Live GPS)</option>
+          <option value="base">Return to Configured Base</option>
+        </select>
+        <input id="route-base-loc" class="dms-in" style="margin:0;height:36px;font-size:12.5px;" placeholder="Depot / Base Address or lat,lng">
+      </div>
+      <div id="route-summary-bar" style="display:none;background:#f0fdfa;border:1px solid #99f6e4;color:#0f766e;border-radius:9px;padding:7px 10px;font-size:12px;font-weight:700;margin-bottom:9px;"></div>
+      <div id="dms-outlet-list"><div style="color:#64748b;">Loading outlets...</div></div>
+    </div>
+  </div>
+
+  <!-- 2. SECONDARY SALES ORDER -->
+  <div class="dms-panel" id="tab-order">
+    <div class="dms-card">
+      <h4 style="margin-top:0;">Book Secondary Sales Order</h4>
+      <select id="o-outlet" class="dms-in"></select>
+      <select id="o-scheme" class="dms-in"><option value="">No Trade Scheme Applied</option></select>
+      <select id="o-terms" class="dms-in">
+        <option>Cash on Delivery (COD)</option>
+        <option>Instant EFT</option>
+        <option>7 Days Credit</option>
+        <option>14 Days Credit</option>
+        <option>30 Days Credit</option>
+      </select>
+      <div style="display:grid;grid-template-columns:1.6fr 0.7fr 0.8fr;gap:6px;">
+        <select id="o-item" class="dms-in"></select>
+        <input type="number" id="o-qty" class="dms-in" value="1" min="1">
+        <button type="button" id="btn-add-sku" class="dms-btn dms-btn-blue" style="height:42px;">+ Add</button>
+      </div>
+      <div id="o-cart" style="margin-bottom:10px;font-size:13px;"></div>
+      <button type="button" id="btn-submit-order" class="dms-btn">&#128722; Submit Secondary Order</button>
+    </div>
+  </div>
+
+  <!-- 3. RETAIL STOCK & EXPIRY AUDIT -->
+  <div class="dms-panel" id="tab-stock">
+    <div class="dms-card">
+      <h4 style="margin-top:0;">Retail Shelf Stock &amp; Expiry Audit</h4>
+      <select id="s-outlet" class="dms-in"></select>
+      <select id="s-item" class="dms-in"></select>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <input type="number" id="s-qty" class="dms-in" placeholder="Current Stock Qty *" value="0">
+        <input type="number" id="s-thresh" class="dms-in" placeholder="Low Stock Alert Level" value="5">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <input type="number" id="s-share" class="dms-in" placeholder="Shelf Share % (0-100)">
+        <input type="date" id="s-expiry" class="dms-in" title="Nearest Batch Expiry">
+      </div>
+      <button type="button" id="btn-submit-stock" class="dms-btn">&#128230; Save Stock Audit</button>
+    </div>
+  </div>
+
+  <!-- 4. COMPETITOR ACTIVITY LOG -->
+  <div class="dms-panel" id="tab-comp">
+    <div class="dms-card">
+      <h4 style="margin-top:0;">Log Competitor Price &amp; Promo</h4>
+      <select id="c-outlet" class="dms-in"></select>
+      <input id="c-brand" class="dms-in" placeholder="Competitor Brand *">
+      <input id="c-sku" class="dms-in" placeholder="Competitor Product / Pack Size *">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <input type="number" step="0.01" id="c-price" class="dms-in" placeholder="Shelf Price">
+        <select id="c-promo" class="dms-in">
+          <option>Price Cut / Discount</option>
+          <option>Free Display Stand / POSM</option>
+          <option>Bundle / Freebie</option>
+          <option>New Product Launch</option>
+          <option>In-Store Sampling</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <input id="c-notes" class="dms-in" placeholder="Promo details / observations">
+      <div style="margin-bottom:9px;">
+        <label style="display:block;font-size:12px;font-weight:700;color:#475569;margin-bottom:4px;">&#128247; Competitor Shelf / Promo Evidence Photo</label>
+        <input type="file" id="c-photo" accept="image/*" capture="environment" class="dms-in" style="padding-top:8px;height:auto;">
+        <img id="c-photo-prev" style="display:none;max-height:110px;border-radius:8px;margin-top:4px;border:1px solid #cbd5e1;">
+      </div>
+      <button type="button" id="btn-submit-comp" class="dms-btn">&#128373; Log Competitor Activity</button>
+    </div>
+  </div>
+
+  <!-- 5. SCHEME COMMUNICATION & FOLLOW-UPS -->
+  <div class="dms-panel" id="tab-scheme">
+    <div class="dms-card">
+      <h4 style="margin-top:0;">Record Trade Scheme Pitch</h4>
+      <select id="sc-outlet" class="dms-in"></select>
+      <select id="sc-scheme" class="dms-in"></select>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <select id="sc-resp" class="dms-in">
+          <option>Interested (Follow-Up)</option>
+          <option>Accepted &amp; Ordered</option>
+          <option>Declined — Price</option>
+          <option>Declined — Stock Full</option>
+          <option>Pending Owner Decision</option>
+        </select>
+        <input type="date" id="sc-follow" class="dms-in" title="Next Follow-Up Date">
+      </div>
+      <input id="sc-notes" class="dms-in" placeholder="Retailer feedback & next step">
+      <button type="button" id="btn-submit-scheme" class="dms-btn">&#127919; Save Scheme Pitch</button>
+    </div>
+    <div class="dms-card">
+      <h4 style="margin-top:0;">Pending Scheme Follow-Ups</h4>
+      <div id="dms-followups"><div style="color:#64748b;">Loading tasks...</div></div>
+    </div>
+  </div>
+
+  {% endif %}
+</div>
+
+<script>
+(function () {
+    if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("/dms-sw.js").catch(() => {});
+    }
+    let deferredInstallPrompt = null;
+    window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        const ib = document.getElementById("dms-install-btn");
+        if (ib) {
+            ib.style.display = "inline-block";
+            ib.onclick = async () => {
+                if (!deferredInstallPrompt) return;
+                deferredInstallPrompt.prompt();
+                await deferredInstallPrompt.userChoice;
+                deferredInstallPrompt = null;
+                ib.style.display = "none";
+            };
+        }
+    });
+
+    const Q_KEY = "a1its_dms_offline_queue";
+    const CACHE_KEY = "a1its_dms_cached_feed";
+    let FEED = { outlets: [], items: [], schemes: [], open_visit: null, followups: [] };
+    let CART = [];
+
+    const esc = (v) => String(v || "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    let VISIT_PHOTO_B64 = "";
+    let COMP_PHOTO_B64 = "";
+    const compressImageFile = (file, maxDim = 1024) => new Promise((resolve) => {
+        if (!file) return resolve("");
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+                let w = img.width, h = img.height;
+                if (w > maxDim || h > maxDim) {
+                    if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                    else { w = Math.round((w * maxDim) / h); h = maxDim; }
+                }
+                const canvas = document.createElement("canvas");
+                canvas.width = w; canvas.height = h;
+                canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+                resolve(canvas.toDataURL("image/jpeg", 0.78));
+            };
+            img.onerror = () => resolve("");
+            img.src = ev.target.result;
+        };
+        reader.onerror = () => resolve("");
+        reader.readAsDataURL(file);
+    });
+    const getQueue = () => { try { return JSON.parse(localStorage.getItem(Q_KEY) || "[]"); } catch (e) { return []; } };
+    const setQueue = (arr) => { localStorage.setItem(Q_KEY, JSON.stringify(arr)); updateNetBadge(); };
+
+    const openGoogleMaps = (queryStr) => {
+        const base = ["https:/", "google.com", "maps", "search", "?api=1&query=" + encodeURIComponent(queryStr)].join("/");
+        window.open(base, "_blank", "noopener,noreferrer");
+    };
+
+    const haversineKm = (lat1, lon1, lat2, lon2) => {
+        const R = 6371.0;
+        const toRad = (d) => (d * Math.PI) / 180.0;
+        const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+        const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+        return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    };
+
+    const optimizeOutletsNearestNeighbor = (outlets, startLat, startLng) => {
+        const pinned = [];
+        const unpinned = [];
+        (outlets || []).forEach((o) => {
+            if (o.latitude && o.longitude) pinned.push({ ...o });
+            else unpinned.push({ ...o, _stopNo: null, _legKm: null });
+        });
+        if (!pinned.length) return unpinned;
+
+        let curLat = (startLat && startLng) ? startLat : parseFloat(pinned[0].latitude);
+        let curLng = (startLat && startLng) ? startLng : parseFloat(pinned[0].longitude);
+        const remaining = pinned.slice();
+        const ordered = [];
+        let stopNo = 1;
+
+        while (remaining.length) {
+            let bestIdx = 0;
+            let bestDist = Infinity;
+            for (let i = 0; i < remaining.length; i++) {
+                const d = haversineKm(curLat, curLng, parseFloat(remaining[i].latitude), parseFloat(remaining[i].longitude));
+                if (d < bestDist) {
+                    bestDist = d;
+                    bestIdx = i;
+                }
+            }
+            const chosen = remaining.splice(bestIdx, 1)[0];
+            chosen._stopNo = stopNo++;
+            chosen._legKm = bestDist.toFixed(1);
+            ordered.push(chosen);
+            curLat = parseFloat(chosen.latitude);
+            curLng = parseFloat(chosen.longitude);
+        }
+        unpinned.forEach((u) => { u._stopNo = stopNo++; });
+        return ordered.concat(unpinned);
+    };
+
+    const updateNetBadge = () => {
+        const netEl = document.getElementById("dms-net-status");
+        const syncBtn = document.getElementById("dms-sync-btn");
+        if (!netEl) return;
+        const online = navigator.onLine;
+        netEl.textContent = online ? "ONLINE" : "OFFLINE MODE";
+        netEl.style.background = online ? "#16a34a" : "#dc2626";
+        const q = getQueue();
+        if (q.length) {
+            syncBtn.style.display = "inline-block";
+            syncBtn.textContent = `Sync Queue (${q.length})`;
+        } else {
+            syncBtn.style.display = "none";
+        }
+    };
+
+    const callServer = (action_type, payload) => {
+        return fetch("/api/method/a1its_dms.www.dms_mobile.sync_dms_action", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": (window.frappe && frappe.csrf_token) || "" },
+            body: JSON.stringify({ action_type, payload_json: JSON.stringify(payload) }),
+        }).then((r) => r.json());
+    };
+
+    const dispatchAction = async (action_type, payload, okMsg) => {
+        if (!navigator.onLine) {
+            const q = getQueue();
+            q.push({ action_type, payload, queued_at: new Date().toISOString() });
+            setQueue(q);
+            alert("Saved OFFLINE to sync queue (" + q.length + " pending). Will sync automatically when back online!");
+            return;
+        }
+        try {
+            const res = await callServer(action_type, payload);
+            if (res.exc) throw new Error("Server error");
+            alert(okMsg);
+            loadFeed();
+        } catch (e) {
+            const q = getQueue();
+            q.push({ action_type, payload, queued_at: new Date().toISOString() });
+            setQueue(q);
+            alert("Network hiccup — saved to Offline Sync Queue (" + q.length + " pending).");
+        }
+    };
+
+    const flushOfflineQueue = async () => {
+        if (!navigator.onLine) return;
+        const q = getQueue();
+        if (!q.length) return;
+        const remaining = [];
+        let synced = 0;
+        for (const item of q) {
+            try {
+                const res = await callServer(item.action_type, item.payload);
+                if (!res.exc) synced++;
+                else remaining.push(item);
+            } catch (e) {
+                remaining.push(item);
+            }
+        }
+        setQueue(remaining);
+        if (synced > 0) {
+            alert(`Synced ${synced} offline field record(s) to ERP!`);
+            loadFeed();
+        }
+    };
+
+    window.addEventListener("online", () => { updateNetBadge(); flushOfflineQueue(); });
+    window.addEventListener("offline", updateNetBadge);
+    if (document.getElementById("dms-sync-btn")) {
+        document.getElementById("dms-sync-btn").onclick = flushOfflineQueue;
+    }
+
+    const applyFeedToUI = (m) => {
+        FEED = m;
+        const catEl = document.getElementById("no-cat");
+        if (catEl && (m.categories || []).length) {
+            catEl.innerHTML = m.categories.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+        }
+        const terrEl = document.getElementById("no-terr");
+        if (terrEl && (m.territories || []).length) {
+            terrEl.innerHTML = `<option value="">Territory / Beat</option>` + m.territories.map((t) => `<option value="${esc(t)}">${esc(t)}</option>`).join("");
+        }
+        const outOpts = (m.outlets || []).map((o) => `<option value="${esc(o.name)}">${esc(o.outlet_name)} (${esc(o.territory || o.distributor_company || "")})</option>`).join("");
+        ["v-outlet", "o-outlet", "s-outlet", "c-outlet", "sc-outlet"].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.innerHTML = outOpts || `<option value="">No Retail Outlets Found</option>`;
+        });
+
+        const itemOpts = (m.items || []).map((it) => `<option value="${esc(it.name)}" data-rate="${it.standard_rate || 0}" data-name="${esc(it.item_name)}">${esc(it.item_name)} (${esc(it.name)})</option>`).join("");
+        ["o-item", "s-item"].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.innerHTML = itemOpts || `<option value="">No Items Found</option>`;
+        });
+
+        const schOpts = (m.schemes || []).map((s) => `<option value="${esc(s.name)}">${esc(s.scheme_title)} (${s.discount_percent || 0}% off)</option>`).join("");
+        if (document.getElementById("o-scheme")) document.getElementById("o-scheme").innerHTML = `<option value="">No Trade Scheme Applied</option>` + schOpts;
+        if (document.getElementById("sc-scheme")) document.getElementById("sc-scheme").innerHTML = schOpts || `<option value="">No Active Schemes</option>`;
+
+        const banner = document.getElementById("dms-active-visit-banner");
+        if (banner) {
+            if (m.open_visit) {
+                banner.style.display = "block";
+                banner.innerHTML = `&#128994; <b>Active Visit:</b> ${esc(m.open_visit.name)} at <b>${esc(m.open_visit.outlet)}</b> (${esc(m.open_visit.visit_purpose)})`;
+                ["v-outlet", "o-outlet", "s-outlet", "c-outlet", "sc-outlet"].forEach((id) => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = m.open_visit.outlet;
+                });
+            } else {
+                banner.style.display = "none";
+            }
+        }
+
+        const listEl = document.getElementById("dms-outlet-list");
+        if (listEl) {
+            listEl.innerHTML = (m.outlets || []).length
+                ? m.outlets.map((o) => {
+                    const q = (o.latitude && o.longitude) ? `${o.latitude},${o.longitude}` : (o.address || o.outlet_name || "");
+                    const stopBadge = o._stopNo ? `<span class="dms-badge" style="background:#dcfce7;color:#166534;margin-right:6px;">Stop #${o._stopNo}${o._legKm !== null ? ` (+${o._legKm} km)` : ""}</span>` : "";
+                    return `<div class="dms-outlet-row"><div>${stopBadge}<b>${esc(o.outlet_name)}</b><div style="font-size:12px;color:#64748b;">${esc(o.outlet_category || "")} &bull; ${esc(o.address || o.territory || "")}</div></div><button type="button" class="dms-badge dms-map-btn" data-q="${esc(q)}" style="background:#e0f2fe;color:#0369a1;border:none;cursor:pointer;">&#128506; Map</button></div>`;
+                }).join("")
+                : `<div style="color:#64748b;">Create Retail Outlets in Desk to populate your daily beat.</div>`;
+            listEl.onclick = (e) => {
+                const btn = e.target.closest(".dms-map-btn");
+                if (!btn) return;
+                openGoogleMaps(btn.getAttribute("data-q") || "");
+            };
+        }
+
+        const fEl = document.getElementById("dms-followups");
+        if (fEl) {
+            fEl.innerHTML = (m.followups || []).length
+                ? m.followups.map((f) => `<div class="dms-outlet-row"><div><b>${esc(f.outlet)}</b> &bull; ${esc(f.scheme)}<div style="font-size:12px;color:#d97706;">${esc(f.retailer_response)} ${f.followup_date ? "(Follow-up: " + esc(f.followup_date) + ")" : ""}</div></div></div>`).join("")
+                : `<div style="color:#64748b;">No pending scheme follow-ups.</div>`;
+        }
+    };
+
+    const loadFeed = () => {
+        updateNetBadge();
+        const cached = localStorage.getItem(CACHE_KEY);
+        if (cached) { try { applyFeedToUI(JSON.parse(cached)); } catch (e) {} }
+        if (!navigator.onLine) return;
+        fetch("/api/method/a1its_dms.www.dms_mobile.get_dms_feed")
+            .then((r) => r.json())
+            .then((d) => {
+                if (d.message) {
+                    localStorage.setItem(CACHE_KEY, JSON.stringify(d.message));
+                    applyFeedToUI(d.message);
+                }
+            });
+    };
+
+    if (document.getElementById("dms-tabs")) {
+        let NEW_OUTLET_PHOTO = "";
+        document.getElementById("btn-toggle-new-outlet").onclick = () => {
+            const box = document.getElementById("new-outlet-box");
+            box.style.display = box.style.display === "none" ? "block" : "none";
+        };
+        document.getElementById("no-photo").onchange = async function () {
+            NEW_OUTLET_PHOTO = await compressImageFile(this.files && this.files[0]);
+        };
+        document.getElementById("btn-save-new-outlet").onclick = () => {
+            const oname = document.getElementById("no-name").value.trim();
+            if (!oname) return alert("Enter the Retail Outlet Name.");
+            const saveOutlet = (lat, lng) => {
+                const pCopy = NEW_OUTLET_PHOTO;
+                NEW_OUTLET_PHOTO = "";
+                document.getElementById("no-name").value = "";
+                document.getElementById("no-owner").value = "";
+                document.getElementById("no-phone").value = "";
+                document.getElementById("no-addr").value = "";
+                document.getElementById("no-photo").value = "";
+                document.getElementById("new-outlet-box").style.display = "none";
+                dispatchAction("create_outlet", {
+                    outlet_name: oname,
+                    outlet_category: document.getElementById("no-cat").value,
+                    territory: document.getElementById("no-terr").value,
+                    owner_name: document.getElementById("no-owner").value.trim(),
+                    phone: document.getElementById("no-phone").value.trim(),
+                    address: document.getElementById("no-addr").value.trim(),
+                    lat,
+                    lng,
+                    photo_b64: pCopy,
+                }, "New Retail Outlet onboarded with GPS pin!");
+            };
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => saveOutlet(pos.coords.latitude, pos.coords.longitude),
+                    () => saveOutlet(0, 0),
+                    { timeout: 4000 }
+                );
+            } else {
+                saveOutlet(0, 0);
+            }
+        };
+
+        document.getElementById("dms-tabs").onclick = (e) => {
+            const t = e.target.closest(".dms-tab");
+            if (!t) return;
+            document.querySelectorAll(".dms-tab").forEach((x) => x.classList.remove("active"));
+            document.querySelectorAll(".dms-panel").forEach((p) => p.classList.remove("active"));
+            t.classList.add("active");
+            document.getElementById("tab-" + t.dataset.tab).classList.add("active");
+        };
+
+        const BASE_KEY = "a1its_dms_route_base";
+        const MODE_KEY = "a1its_dms_route_mode";
+        const baseInput = document.getElementById("route-base-loc");
+        const modeSelect = document.getElementById("route-return-mode");
+        if (baseInput) {
+            baseInput.value = localStorage.getItem(BASE_KEY) || "";
+            baseInput.onchange = () => localStorage.setItem(BASE_KEY, baseInput.value.trim());
+        }
+        if (modeSelect) {
+            const savedMode = localStorage.getItem(MODE_KEY);
+            if (savedMode) modeSelect.value = savedMode;
+            modeSelect.onchange = () => localStorage.setItem(MODE_KEY, modeSelect.value);
+        }
+
+        document.getElementById("btn-full-route").onclick = () => {
+            if (!(FEED.outlets || []).length) return alert("No outlets available for route planning.");
+            const retMode = modeSelect ? modeSelect.value : "origin";
+            const baseVal = baseInput ? baseInput.value.trim() : "";
+            if (retMode === "base" && !baseVal) {
+                baseInput.focus();
+                return alert("Enter your Configured Base / Depot address or lat,lng first.");
+            }
+            if (baseVal) localStorage.setItem(BASE_KEY, baseVal);
+            localStorage.setItem(MODE_KEY, retMode);
+
+            const runOptimization = (startLat, startLng) => {
+                const optimized = optimizeOutletsNearestNeighbor(FEED.outlets, startLat, startLng);
+                FEED.outlets = optimized;
+                applyFeedToUI(FEED);
+
+                const pts = optimized.map((o) => (o.latitude && o.longitude) ? `${o.latitude},${o.longitude}` : (o.address || o.outlet_name)).filter(Boolean);
+                const firstOrigin = (startLat && startLng) ? `${startLat},${startLng}` : (baseVal || pts[0]);
+                let finalDest = pts[pts.length - 1];
+                let waypointsArr = pts.slice(0, -1);
+                let returnNote = "One-way ending at last stop";
+
+                if (retMode === "origin" && firstOrigin) {
+                    finalDest = firstOrigin;
+                    waypointsArr = pts.slice();
+                    returnNote = "Round-trip returning to Start Location";
+                } else if (retMode === "base" && baseVal) {
+                    finalDest = baseVal;
+                    waypointsArr = pts.slice();
+                    returnNote = "Round-trip returning to " + baseVal;
+                }
+
+                const totalKm = optimized.reduce((acc, o) => acc + (parseFloat(o._legKm || "0") || 0), 0).toFixed(1);
+                const sumBar = document.getElementById("route-summary-bar");
+                if (sumBar) {
+                    sumBar.style.display = "block";
+                    sumBar.textContent = `Optimized ${optimized.length} stops (~${totalKm} km outbound) • ${returnNote}`;
+                }
+
+                const originParam = firstOrigin ? `&origin=${encodeURIComponent(firstOrigin)}` : "";
+                const wpParam = waypointsArr.length ? `&waypoints=${waypointsArr.map((p) => encodeURIComponent(p)).join("|")}` : "";
+                const dirUrl = ["https:/", "google.com", "maps", "dir", `?api=1${originParam}&destination=${encodeURIComponent(finalDest)}${wpParam}&travelmode=driving`].join("/");
+                window.open(dirUrl, "_blank", "noopener,noreferrer");
+            };
+
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => runOptimization(pos.coords.latitude, pos.coords.longitude),
+                    () => runOptimization(0, 0),
+                    { timeout: 4000 }
+                );
+            } else {
+                runOptimization(0, 0);
+            }
+        };
+
+        document.getElementById("btn-checkin").onclick = () => {
+            const outlet = document.getElementById("v-outlet").value;
+            if (!outlet) return alert("Select a Retail Outlet first.");
+            const sendCheckin = (lat, lng) => {
+                const pCopy = VISIT_PHOTO_B64;
+                VISIT_PHOTO_B64 = "";
+                const vp = document.getElementById("v-photo-prev"); if (vp) vp.style.display = "none";
+                const vi = document.getElementById("v-photo"); if (vi) vi.value = "";
+                dispatchAction("checkin", {
+                    outlet,
+                    visit_purpose: document.getElementById("v-purpose").value,
+                    notes: document.getElementById("v-notes").value,
+                    lat,
+                    lng,
+                    photo_b64: pCopy,
+                    checkin_time: new Date().toISOString().slice(0, 19).replace("T", " "),
+                }, "Checked in with GPS coordinates & photo!");
+            };
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => sendCheckin(pos.coords.latitude, pos.coords.longitude),
+                    () => sendCheckin(0, 0),
+                    { timeout: 5000 }
+                );
+            } else {
+                sendCheckin(0, 0);
+            }
+        };
+
+        document.getElementById("btn-checkout").onclick = () => {
+            if (!FEED.open_visit) return alert("No active Checked-In visit found.");
+            dispatchAction("checkout", {
+                visit_name: FEED.open_visit.name,
+                notes: document.getElementById("v-notes").value,
+                checkout_time: new Date().toISOString().slice(0, 19).replace("T", " "),
+            }, "Visit checked out & duration logged!");
+        };
+
+        const renderCart = () => {
+            const el = document.getElementById("o-cart");
+            el.innerHTML = CART.length
+                ? CART.map((r, i) => `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #f1f5f9;"><span>${esc(r.item_name)} x <b>${r.qty}</b></span><span>R ${(r.qty * r.rate).toFixed(2)} <a href="#" data-idx="${i}" class="rm-sku" style="color:#dc2626;margin-left:6px;">&times;</a></span></div>`).join("")
+                : `<span style="color:#94a3b8;">No SKUs added yet.</span>`;
+            el.querySelectorAll(".rm-sku").forEach((a) => {
+                a.onclick = (ev) => { ev.preventDefault(); CART.splice(parseInt(a.dataset.idx, 10), 1); renderCart(); };
+            });
+        };
+        renderCart();
+
+        document.getElementById("btn-add-sku").onclick = () => {
+            const sel = document.getElementById("o-item");
+            const opt = sel.options[sel.selectedIndex];
+            if (!opt || !opt.value) return;
+            const qty = parseFloat(document.getElementById("o-qty").value || "1") || 1;
+            const rate = parseFloat(opt.getAttribute("data-rate") || "0") || 0;
+            CART.push({ item_code: opt.value, item_name: opt.getAttribute("data-name") || opt.value, qty, rate });
+            renderCart();
+        };
+
+        document.getElementById("btn-submit-order").onclick = () => {
+            const outlet = document.getElementById("o-outlet").value;
+            if (!outlet || !CART.length) return alert("Select an outlet and add at least one SKU.");
+            const itemsCopy = CART.slice();
+            CART = [];
+            renderCart();
+            dispatchAction("order", {
+                outlet,
+                visit: FEED.open_visit ? FEED.open_visit.name : null,
+                applied_scheme: document.getElementById("o-scheme").value,
+                payment_terms: document.getElementById("o-terms").value,
+                items: itemsCopy,
+            }, "Secondary Sales Order submitted!");
+        };
+
+        document.getElementById("btn-submit-stock").onclick = () => {
+            dispatchAction("stock_audit", {
+                outlet: document.getElementById("s-outlet").value,
+                visit: FEED.open_visit ? FEED.open_visit.name : null,
+                item_code: document.getElementById("s-item").value,
+                closing_qty: document.getElementById("s-qty").value,
+                min_threshold: document.getElementById("s-thresh").value,
+                shelf_share_pct: document.getElementById("s-share").value,
+                nearest_expiry: document.getElementById("s-expiry").value,
+            }, "Retail Stock & Expiry Audit logged!");
+        };
+
+        document.getElementById("v-photo").onchange = async function () {
+            VISIT_PHOTO_B64 = await compressImageFile(this.files && this.files[0]);
+            const prev = document.getElementById("v-photo-prev");
+            if (prev) { prev.src = VISIT_PHOTO_B64; prev.style.display = VISIT_PHOTO_B64 ? "block" : "none"; }
+        };
+        document.getElementById("c-photo").onchange = async function () {
+            COMP_PHOTO_B64 = await compressImageFile(this.files && this.files[0]);
+            const prev = document.getElementById("c-photo-prev");
+            if (prev) { prev.src = COMP_PHOTO_B64; prev.style.display = COMP_PHOTO_B64 ? "block" : "none"; }
+        };
+
+        document.getElementById("btn-submit-comp").onclick = () => {
+            const brand = document.getElementById("c-brand").value.trim();
+            const sku = document.getElementById("c-sku").value.trim();
+            if (!brand || !sku) return alert("Enter Competitor Brand and Product SKU.");
+            const pCopy = COMP_PHOTO_B64;
+            COMP_PHOTO_B64 = "";
+            const cp = document.getElementById("c-photo-prev"); if (cp) cp.style.display = "none";
+            const ci = document.getElementById("c-photo"); if (ci) ci.value = "";
+            dispatchAction("competitor", {
+                outlet: document.getElementById("c-outlet").value,
+                visit: FEED.open_visit ? FEED.open_visit.name : null,
+                competitor_brand: brand,
+                competitor_sku: sku,
+                competitor_price: document.getElementById("c-price").value,
+                promo_type: document.getElementById("c-promo").value,
+                remarks: document.getElementById("c-notes").value,
+                photo_b64: pCopy,
+            }, "Competitor activity & evidence photo logged!");
+        };
+
+        document.getElementById("btn-submit-scheme").onclick = () => {
+            dispatchAction("scheme_log", {
+                outlet: document.getElementById("sc-outlet").value,
+                visit: FEED.open_visit ? FEED.open_visit.name : null,
+                scheme: document.getElementById("sc-scheme").value,
+                retailer_response: document.getElementById("sc-resp").value,
+                followup_date: document.getElementById("sc-follow").value,
+                feedback_notes: document.getElementById("sc-notes").value,
+            }, "Trade Scheme communication saved!");
+        };
+
+        loadFeed();
+    }
+})();
+</script>
+{% endblock %}
